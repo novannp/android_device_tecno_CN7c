@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.mk text eol=lf
+*.md text eol=lf
+*.rc text eol=lf
+*.fstab text eol=lf
+*.flags text eol=lf
+*.ko binary
+*.so binary
+*.bin binary
+*.img binary

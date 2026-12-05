@@ -1,0 +1,20 @@
+# mount point   fstype  device                               flags
+/boot           emmc    /dev/block/by-name/boot              flags=slotselect;display="Boot";backup=1;flashimg=1
+/init_boot      emmc    /dev/block/by-name/init_boot         flags=slotselect;display="Init Boot";backup=1;flashimg=1
+/vendor_boot    emmc    /dev/block/by-name/vendor_boot       flags=slotselect;display="Vendor Boot";backup=1;flashimg=1
+/dtbo           emmc    /dev/block/by-name/dtbo              flags=slotselect;display="DTBO";backup=1;flashimg=1
+/vbmeta         emmc    /dev/block/by-name/vbmeta            flags=slotselect;display="VBMeta";backup=1;flashimg=1
+/vbmeta_system  emmc    /dev/block/by-name/vbmeta_system     flags=slotselect;display="VBMeta System";backup=1;flashimg=1
+/vbmeta_vendor  emmc    /dev/block/by-name/vbmeta_vendor     flags=slotselect;display="VBMeta Vendor";backup=1;flashimg=1
+/logo           emmc    /dev/block/by-name/logo              flags=slotselect;display="Logo";backup=1;flashimg=1
+
+# IMEI / calibration (back these up before experimenting!)
+/nvram          emmc    /dev/block/by-name/nvram             flags=display="NVRAM";backup=1
+/nvdata         ext4    /dev/block/by-name/nvdata            flags=display="NVData";backup=1
+/nvcfg          ext4    /dev/block/by-name/nvcfg             flags=display="NVCfg";backup=1
+/protect_f      ext4    /dev/block/by-name/protect1          flags=display="Protect_F";backup=1
+/protect_s      ext4    /dev/block/by-name/protect2          flags=display="Protect_S";backup=1
+/proinfo        emmc    /dev/block/by-name/proinfo           flags=display="Proinfo";backup=1
+/persist        ext4    /dev/block/by-name/persist           flags=display="Persist";fsflags=ro
+/persist_image  emmc    /dev/block/by-name/persist           flags=display="Persist Image";backup=1
+/metadata       f2fs    /dev/block/by-name/metadata          flags=display="Metadata";backup=1

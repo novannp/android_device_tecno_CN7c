@@ -1,0 +1,33 @@
+CN7c OrangeFox device tree and tooling
+======================================
+
+This repository contains configuration and helper scripts for building and
+testing OrangeFox Recovery on the TECNO CAMON 50 Pro 5G / Ultra 5G (CN7c,
+MediaTek MT6878).
+
+Proprietary components
+----------------------
+
+The recovery runtime includes binaries and libraries extracted from the stock
+CN7c firmware, including Trustonic TEE / KeyMint / Gatekeeper components,
+MediaTek libraries, and vendor configuration files. These are included only
+because the recovery image needs them at runtime. They remain the property of
+their respective owners and are not covered by any license for this
+repository's original configuration or scripts.
+
+The stock `vendor_boot.img`, `super.img`, and FocalTech `*.ko` modules are not
+committed. They must be obtained from the device's stock firmware.
+
+OrangeFox / TWRP
+----------------
+
+OrangeFox Recovery and TeamWin Recovery Project components are subject to
+their own licenses and copyright notices. This repository only provides the
+device-specific configuration and tooling.
+
+No warranty
+-----------
+
+The configuration and scripts are provided as-is, without warranty of any
+kind. Flashing `vendor_boot` can brick or temporarily hang the device. Keep a
+stock `vendor_boot` image and a working fastboot/BCB recovery path available.

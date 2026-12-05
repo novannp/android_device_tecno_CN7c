@@ -1,0 +1,25 @@
+# Build output
+out/
+logs/
+*.log
+
+# Large / proprietary inputs (keep them outside Git)
+prebuilt/stock/*.img
+prebuilt/modules/touch/*.ko
+*.img
+*.zip
+*.7z
+*.rar
+super.img
+odm_dlkm.img
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
