@@ -1,0 +1,15 @@
+diff --git a/gui/input.cpp b/gui/input.cpp
+index f1ddbbe..4535f50 100755
+--- a/gui/input.cpp
++++ b/gui/input.cpp
+@@ -494,6 +494,10 @@ int GUIInput::NotifyKey(int key, bool down)
+ int GUIInput::NotifyCharInput(int key)
+ {
+ 	if (HasInputFocus) {
++		// mValue can be replaced behind the cursor (e.g. GenerateBackupName); a stale
++		// cursor makes insert()/erase() throw out_of_range and kills the GUI.
++		if (mCursorLocation > (int)mValue.size())
++			mCursorLocation = -1;
+ 		if (key == KEYBOARD_BACKSPACE) {
+ 			//Backspace
+ 			if (mValue.size() > 0 && mCursorLocation != 0) {

@@ -67,16 +67,28 @@ The builder verifies:
 | `CN7C_STOCK_VENDOR_BOOT` | `prebuilt/stock/vendor_boot.img` | stock input |
 | `CN7C_FOX_VENDOR_BOOT` | `out/vendor_boot.img` | Fox input |
 | `CN7C_OUT_VENDOR_BOOT` | `out/OrangeFox-CN7c-vendor_boot-overlay.img` | output |
-| `CN7C_DIAG` | `0` | add `diag` service and `diag.sh` |
-| `CN7C_EARLY_ADB` | `0` | force adbd up from stock init (debug) |
+| `CN7C_DIAG` | `0` | add `diag` service and `diag.sh`; also enables early ADB by default |
+| `CN7C_EARLY_ADB` | `1` when `CN7C_DIAG=1`, else `0` | force adbd/USB up from stock init |
 | `CN7C_LOAD_TOUCH` | `0` | bundle/load FocalTech modules |
 | `CN7C_TOUCH_BUNDLE` | both modules | comma-separated modules to copy |
 | `CN7C_TOUCH_LOAD` | both modules | comma-separated modules to `insmod` before GUI |
+| `CN7C_TOUCH_DELAY` | `0` | seconds after recovery starts before `insmod`; `>0` enables the delayed test path and early ADB |
+| `CN7C_TOUCH_PRE_SLEEP` | `10` | extra pause after the pre-load snapshot, before `insmod` |
 | `CN7C_TOUCH_KO_DIR` | `prebuilt/modules/touch` | where the `.ko` files live |
 | `CN7C_LOAD_GT9895` | `0` | load Goodix (not used on CN7c) |
+| `CN7C_BINDER_RECO` | `0` | patch the Fox libbinder Parcel header SYST to RECO (stock recovery header) |
+| `CN7C_HIDL_NULLFIX` | `0` | `getAllHalInstanceNames()` returns empty instead of crashing without hwservicemanager |
+| `CN7C_FOX_SM` | `0` | run the Fox servicemanager, KeyMint/gatekeeper/boot HAL on the Fox libbinder (stock SM lacks `getService2`, so keystore2 saw no KeyMint) |
+| `CN7C_BCB_GUARD` | `0` | zero the misc BCB during the first 2 min (hard reset reaches Android, see FLASHING.md) |
+| `CN7C_FOX_RECOVERY_BIN` | unset | use a rebuilt Fox `recovery` binary (`patches/bootable_recovery`) |
+| `CN7C_LOGSINK` | unset | path to `cn7c_logsink`: owns `/dev/socket/logdw`, vold/TWRP logs in `/tmp/logd.txt` |
+| `CN7C_CRASH_SHIM` | unset | path to `libcrashdump.so`: crash dumps `/tmp/crashdump.txt`, HAL logs `/tmp/ks_log.txt` |
 | `CN7C_MKBOOTIMG` | Fox source path | `mkbootimg.py` |
 | `CN7C_AVB_FIX` | `tools/avb_fix.sh` | AVB footer script |
 | `CN7C_BCB_BOOTLOADER` | `tools/prebuilt/bcb_bootloader.bin` | recovery-failure BCB |
+
+Known-good full recipe: `tools/build_overlay_release.sh` (decrypt, MTP, touch,
+50 backup entries from `twrp.flags`, BCB guard).
 
 ## 5. Diagnostics
 

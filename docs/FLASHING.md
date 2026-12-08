@@ -67,18 +67,34 @@ Both files are only 1088 bytes and contain a text command for `misc`:
 | File | Content | Use |
 |---|---|---|
 | `bcb_recovery.bin` | `boot-recovery` | Force the next boot into recovery |
-| `bcb_bootloader.bin` | `bootonce-bootloader` | Clear a stuck recovery BCB and go to fastboot once |
+| `bcb_bootloader.bin` | `bootonce-bootloader` | Ignored by CN7c LK; do not rely on it |
+| `misc_zero1088.bin` | zeroed | Clear a stuck recovery BCB (next boot: Android) |
 
-If recovery hangs at the TECNO logo, the `boot-recovery` command is never
-cleared. Every reboot then goes back to recovery. Clear it with:
+Tested LK behaviour (2026-12-08):
+
+| misc BCB | plain reboot / hold Power lands in |
+|---|---|
+| `boot-recovery` | recovery (honoured) |
+| `bootonce-bootloader` | Android (**ignored**) |
+| zeroed | Android |
+
+`fastboot reboot recovery` itself writes `boot-recovery` to misc, and
+TWRP/OrangeFox only clears it after its GUI is up (`twrp.cpp`,
+`Clear_Bootloader_Message`). A recovery that crashes earlier loops forever,
+and with no Volume key combo, neither adb nor fastboot comes up. The only way
+out is a BROM-level tool (heapbait). Clear misc with a zeroed BCB, not
+`bcb_bootloader.bin`:
 
 ```bash
-fastboot flash misc bcb_bootloader.bin
+fastboot flash misc tools/prebuilt/misc_zero1088.bin
 fastboot reboot
 ```
 
-The phone may enter fastboot once; run `fastboot reboot` again to reach
-Android.
+`CN7C_BCB_GUARD=1` adds a service that zeroes misc during the first two
+minutes of recovery, so holding Power reaches Android. It only protects once
+`on init` runs. The stock-init + Fox-ramdisk image
+(`tools/build_pure_fox.py`) crashed before that and boot-looped; do not flash
+it again without a fix.
 
 `tools/prebuilt/bcb_bootloader.bin` is included. A matching
 `bcb_recovery.bin` can be generated from the stock firmware or extracted from

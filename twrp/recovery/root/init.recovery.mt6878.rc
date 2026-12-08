@@ -1,4 +1,149 @@
-# USB only. Touch modules are loaded by TWRP after the DRM stack.
+# TECNO CN7c (MT6878) - OrangeFox recovery init
+# Trustonic TEE/keymaster is required for metadata/FBE decryption in TWRP.
 on init
+    mkdir /mnt/vendor 0755 root root
+    mkdir /mnt/vendor/persist 0771 system system
+    # init's stdio_to_kmsg opens /dev/kmsg_debug (not /dev/kmsg) and silently
+    # falls back to /dev/null when it is absent, which hides every TEE
+    # service error.  The alias is created as root before those services run.
+    symlink /dev/kmsg /dev/kmsg_debug
+    # keystore2 chdir()s to the directory given on its command line.
+    mkdir /tmp/misc 0770 root root
+    mkdir /tmp/misc/keystore 0770 root root
+    # stock HALs check this before talking to the TEE
+    setprop ro.vendor.mtk_trustonic_tee_support 1
+    # USB gadget mode used by the stock recovery init
     setprop sys.usb.configfs 1
     setprop sys.usb.controller "11201000.usb0"
+
+on fs
+    # The persist mount is done by recwrap: in this stock-init hybrid the
+    # /dev/block/by-name symlinks appear after init's fs trigger.  Just make
+    # sure the mount point exists (it is re-created after the mount too).
+    mkdir /mnt/vendor/persist/mcRegistry 0771 system system
+    # binderfs is mounted 0700 root; servicemanager runs as system and cannot
+    # traverse it, so it fails to open /dev/binder and restarts forever.
+    chmod 0711 /dev/binderfs
+    # Do NOT start servicemanager through the stock service.  Its domain is a
+    # stub in the minimal recovery policy, so it exits with status 1.  The
+    # stock binary is run in the recovery domain instead (cn7c-servicemanager).
+
+# recwrap mounts persist, fixes up the mobicore device nodes, then sets
+# cn7c.tee.go=1.  All TEE processes run as u:r:recovery:s0.
+on property:cn7c.tee.go=1
+    stop servicemanager
+    start cn7c-servicemanager
+    start mobicore
+
+# recwrap sets cn7c.tee.km=1 after mobicore has had time to bring up the
+# secure world and the keymaster TA can be loaded.  Gatekeeper must start
+# only after KeyMint has opened its TA: both race for the same HAT key and
+# the loser gets EBUSY / -26 and aborts.
+on property:cn7c.tee.km=1
+    start keymint-trustonic
+
+on property:cn7c.tee.gk=1
+    start gatekeeper-trustonic
+
+# keystore2 constructs the mandatory TEE security level at startup and fails
+# hard if keymint is not registered yet, so it is started only after keymint
+# has had time to come up.
+on property:cn7c.tee.ks=1
+    start keystore2
+
+# mcDriverDaemon also sets this property itself once the TEE is usable.
+on property:ro.vendor.trustonic.ready=true
+    start keymint-trustonic
+
+# The stock servicemanager domain is only a stub in the minimal recovery
+# policy (no system_file/proc/property access), so it dies on startup.  Run
+# the same stock binary in the recovery domain, which already has the library,
+# proc and property access it needs.  The policy patch adds binder_device map
+# and recovery -> recovery binder call/transfer.
+service cn7c-servicemanager /system/bin/servicemanager
+    # The stock recovery rc runs this binary as root (no 'user' option).  As
+    # system it exits 1 before the binder context manager is acquired.
+    user root
+    group system readproc
+    class core
+    # The Fox libbinder at /system/lib64 still imports the legacy
+    # ashmem_create_region symbol, which the platform libcutils no longer
+    # exports.  libashmem_fix.so provides it (and the memfd fallback).
+    setenv LD_PRELOAD /diaglib/libashmem_fix.so
+    seclabel u:r:recovery:s0
+    stdio_to_kmsg
+    disabled
+    onrestart setprop servicemanager.ready false
+
+# TWRP's vold blocks on
+# AServiceManager_waitForService("android.system.keystore2.IKeystoreService/default")
+# before it can decrypt /data.  The Fox ramdisk ships the keystore2 binary and
+# its framework VINTF manifest, but the builder drops the Fox .rc files, so the
+# service is defined here.  keystore2 retries the keymint connection until the
+# TEE/keymint is up, so it is safe to start it alongside servicemanager.
+service keystore2 /system/bin/keystore2 /tmp/misc/keystore
+    user root
+    group keystore readproc log
+    class early_hal
+    # keystore2 is the Fox build; /diaglib holds the matching Fox libc++,
+    # libbase, libbinder_ndk and libhidlbase it was linked against.
+    setenv LD_LIBRARY_PATH /diaglib
+    setenv LD_PRELOAD /diaglib/libashmem_fix.so
+    seclabel u:r:recovery:s0
+    stdio_to_kmsg
+    disabled
+
+# Driver registry shipped on /vendor/app/mcRegistry.  Only the drbin files
+# that actually exist in the ramdisk are passed; the trustlet (.tlbin) files
+# are discovered on demand from the same directory.
+service mobicore /vendor/bin/mcDriverDaemon --P1 /mnt/vendor/persist/mcRegistry \
+    -r /vendor/app/mcRegistry/020f0000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/05070000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/050d0000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/05120000000000000000000000000001.drbin \
+    -r /vendor/app/mcRegistry/06090000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/07150000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/07170000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/07210000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/08050000000000000000000000003419.drbin \
+    -r /vendor/app/mcRegistry/40188311faf343488db888ad39496f9a.drbin \
+    -r /vendor/app/mcRegistry/5020170115e016302017012521300000.drbin
+    user system
+    group system
+    # libtneclient.so / libtranlog.so live in /vendor/lib64; the minimal
+    # recovery ld.config.txt only searches /system/lib64.
+    setenv LD_LIBRARY_PATH /vendor/lib64
+    # The legacy ashmem symbol is needed if the daemon loads libbinder.
+    setenv LD_PRELOAD /diaglib/libashmem_fix.so
+    class core
+    # Do not request a negative nice value: init runs this as an unprivileged
+    # child and its setpriority() fails with EACCES, which init treats as a
+    # fatal SetProcessAttributes error.  It killed mobicore every restart.
+    seclabel u:r:recovery:s0
+    stdio_to_kmsg
+    disabled
+
+service keymint-trustonic /vendor/bin/hw/android.hardware.security.keymint@3.0-service.trustonic
+    user system
+    group system
+    class early_hal
+    setenv LD_LIBRARY_PATH /vendor/lib64
+    # The stock keymint/gatekeeper binaries were linked against a libc++
+    # that exports __libcpp_verbose_abort; the platform libc++ in the
+    # ramdisk predates it.  Preload only the Fox libc++, and the ashmem
+    # shim for the libbinder they pull in.
+    setenv LD_PRELOAD /diaglib/libc++.so:/diaglib/libashmem_fix.so
+    seclabel u:r:recovery:s0
+    stdio_to_kmsg
+    disabled
+
+service gatekeeper-trustonic /vendor/bin/hw/android.hardware.gatekeeper-service.trustonic
+    user system
+    group system
+    class early_hal
+    setenv LD_LIBRARY_PATH /vendor/lib64
+    setenv LD_PRELOAD /diaglib/libc++.so:/diaglib/libashmem_fix.so
+    seclabel u:r:recovery:s0
+    stdio_to_kmsg
+    disabled
+
