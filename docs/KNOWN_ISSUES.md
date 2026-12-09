@@ -78,3 +78,28 @@ scripts. See `NOTICE`.
 `docs/archive/` contains the original 2026-12-05 notes. The active target is
 OrangeFox **16.0**. The `*-12.1*.img` names are historical experiments and
 must not be mixed with the 16.0 tree.
+
+## 9. Ramdisk size limit (boot-loops Android too)
+
+LK loads every `vendor_boot` ramdisk fragment plus the `init_boot` ramdisk
+into its `mb_ramdisk` reservation, in Android *and* recovery mode. Going past
+~64 MiB total boot-loops at the TECNO logo with no adb, even for a plain
+`fastboot reboot`:
+
+| image | vendor + init_boot ramdisk | result |
+|---|---|---|
+| overlay106 / release | 65.94 MB | boots |
+| overlay107–109 | 67.15 MB | boot-loop |
+| pure.img | 68.32 MB | boot-loop |
+| overlay110 | 63.78 MB | boots, fastbootd works |
+
+`build_overlay_lz4.py` now drops recovery-fragment files that are identical
+to the platform fragment and fails the build above 64 MiB − 512 KiB.
+
+## 10. fastbootd
+
+Stock fastbootd's libbinder needs `ashmem_create_region`, which the renamed
+stock libcutils no longer exports, so it exited 1 at link time. The overlay
+runs the Fox fastbootd through a wrapper (`LD_PRELOAD=libashmem_fix.so`,
+extra libs in `/fbdlib`) and starts the stock health HAL only then. Keep
+fastbootd-only libs out of `/diaglib`: the Fox GUI uses that path too.

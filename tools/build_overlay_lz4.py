@@ -27,6 +27,14 @@ FOX = os.environ.get(
     "CN7C_FOX_VENDOR_BOOT",
     "/home/builder/fox_16.0/out/target/product/CN7c/vendor_boot.img",
 )
+STOCK_INIT_BOOT = os.environ.get(
+    "CN7C_STOCK_INIT_BOOT", os.path.join(os.path.dirname(STOCK), "init_boot.img"))
+# LK loads every vendor ramdisk fragment plus the init_boot ramdisk into the
+# mb_ramdisk reservation in both Android and recovery mode ("ramdisk_map_sz
+# cannot overrun mb_ramdisk.size" in lk.img).  Overlays 107-109 and pure.img
+# went ~40 KB-1.2 MB past 64 MiB and boot-looped before any kernel log.
+MB_RAMDISK = 64 * 1024 * 1024
+MB_RAMDISK_MARGIN = 512 * 1024
 WIN_OUT = os.environ.get(
     "CN7C_OUT_VENDOR_BOOT",
     "/mnt/c/CN7c/twrp/out/OrangeFox-CN7c-vendor_boot-overlay.img",
@@ -145,11 +153,20 @@ BCB_GUARD = os.environ.get("CN7C_BCB_GUARD", "0") == "1"
 # Guard test only: never start the Fox GUI, so nothing but the guard clears misc.
 NO_GUI_TEST = os.environ.get("CN7C_NO_GUI_TEST", "0") == "1"
 BCB_GUARD_SH = b"""#!/system/bin/sh
+# Only boot-recovery can loop; boot-fastboot etc. must survive for TWRP to read.
 i=0
 while [ $i -lt 60 ]; do
   if [ -e /dev/block/by-name/misc ]; then
-    /system/bin/toybox dd if=/dev/zero of=/dev/block/by-name/misc bs=1088 count=1 conv=fsync 2>>/tmp/bcbguard.txt
-    echo "$i rc=$?" >> /tmp/bcbguard.txt
+    cmd=$(/system/bin/toybox head -c 13 /dev/block/by-name/misc 2>/dev/null)
+    # init's `reboot fastboot` writes boot-recovery + "recovery\\n--fastboot".
+    args=$(/system/bin/toybox dd if=/dev/block/by-name/misc bs=1 skip=64 count=32 2>/dev/null)
+    case "$args" in *--fastboot*) cmd=fastboot ;; esac
+    if [ "$cmd" = "boot-recovery" ]; then
+      /system/bin/toybox dd if=/dev/zero of=/dev/block/by-name/misc bs=1088 count=1 conv=fsync 2>>/tmp/bcbguard.txt
+      echo "$i cleared rc=$?" >> /tmp/bcbguard.txt
+    else
+      echo "$i keep '$cmd'" >> /tmp/bcbguard.txt
+    fi
   else
     echo "$i no misc" >> /tmp/bcbguard.txt
   fi
@@ -188,6 +205,16 @@ FOX_SM_ROOTS = (
     "vendor/bin/hw/android.hardware.security.keymint@3.0-service.trustonic",
     "vendor/bin/hw/android.hardware.gatekeeper-service.trustonic",
 )
+# Stock fastbootd's libbinder needs ashmem_create_region, which the renamed
+# libcutils lacks, so it fails to link (exit 1).  Its extra Fox libs live in
+# /fbdlib, not /diaglib: overlay107 put health-V4-ndk in /diaglib, the GUI
+# picked it up and never came up.  Health HAL only starts with fastbootd.
+FASTBOOTD_WRAPPER = (b"#!/system/bin/sh\n"
+                     b"/system/bin/setprop ctl.stop vendor.health-default\n"
+                     b"/system/bin/setprop ctl.start cn7c-health\n"
+                     b"export LD_LIBRARY_PATH=/fbdlib:/diaglib\n"
+                     b"export LD_PRELOAD=/diaglib/libashmem_fix.so\n"
+                     b"exec /system/bin/fastbootd_fox \"$@\" >>/tmp/fastbootd.txt 2>&1\n")
 
 
 def fox_sm_rc(rc):
@@ -208,6 +235,13 @@ def fox_sm_rc(rc):
     # check waits for IBootControl before metadata decryption.
     rc += (b"\nservice cn7c-bootctl /system/bin/hw/android.hardware.boot-service.mtk_recovery\n"
            b"    user root\n    group root\n"
+           b"    setenv LD_LIBRARY_PATH /diaglib\n"
+           b"    setenv LD_PRELOAD /diaglib/libashmem_fix.so\n"
+           b"    seclabel u:r:recovery:s0\n    stdio_to_kmsg\n    disabled\n")
+    # Same for the stock health HAL (fastbootd and the battery UI need it).
+    rc += (b"\nservice cn7c-health /system/bin/hw/android.hardware.health-service.example_recovery\n"
+           b"    user system\n    group system\n"
+           b"    capabilities WAKE_ALARM BLOCK_SUSPEND\n"
            b"    setenv LD_LIBRARY_PATH /diaglib\n"
            b"    setenv LD_PRELOAD /diaglib/libashmem_fix.so\n"
            b"    seclabel u:r:recovery:s0\n    stdio_to_kmsg\n    disabled\n")
@@ -905,6 +939,33 @@ def merge(stock_rec, fox_rec, plat_ents):
                 "name": "system/bin/servicemanager_fox",
                 "data": sm["data"].replace(old_interp, new_interp),
             })
+            fbd = next(e for e in fox_rec if e["name"] == "system/bin/fastbootd")
+            have = {e["name"].split("/")[-1] for e in diaglib_libs}
+            fbd_libs = [e for e in fox_lib_closure(fox_rec, [fbd], bionic=False)
+                        if e["name"].split("/")[-1] not in have]
+            out.append({
+                "ino": 900199, "mode": 0o040755, "uid": 0, "gid": 0, "nlink": 2,
+                "mtime": 0, "major": 0, "minor": 0, "rmajor": 0, "rminor": 0,
+                "name": "fbdlib", "data": b"",
+            })
+            for k, src in enumerate(fbd_libs):
+                out.append({
+                    "ino": 900200 + k, "mode": 0o100644, "uid": 0, "gid": 0,
+                    "nlink": 1, "mtime": 0, "major": 0, "minor": 0,
+                    "rmajor": 0, "rminor": 0,
+                    "name": "fbdlib/" + src["name"].split("/")[-1],
+                    "data": src["data"],
+                })
+            print(f"  fastbootd-only Fox libs for /fbdlib: {len(fbd_libs)}")
+            for ino, name, data in (
+                    (900106, "system/bin/fastbootd_fox", fbd["data"]),
+                    (900107, "system/bin/fastbootd", FASTBOOTD_WRAPPER)):
+                out = [e for e in out if e["name"] != name]
+                out.append({
+                    "ino": ino, "mode": 0o100755, "uid": 0, "gid": 0, "nlink": 1,
+                    "mtime": 0, "major": 0, "minor": 0, "rmajor": 0, "rminor": 0,
+                    "name": name, "data": data,
+                })
         resetprop = next(
             (e for e in fox_rec if e["name"] == "system/bin/resetprop"), None)
         if CRYPTO_V2 and resetprop is not None:
@@ -996,6 +1057,7 @@ def merge(stock_rec, fox_rec, plat_ents):
                     b"\n/diag.sh u:object_r:rootfs:s0"
                     b"\n/recwrap.sh u:object_r:rootfs:s0"
                     b"\n/diaglib(/.*)? u:object_r:rootfs:s0"
+                    b"\n/fbdlib(/.*)? u:object_r:rootfs:s0"
                     b"\n/bcb_bootloader.bin u:object_r:rootfs:s0"
                     b"\n/bcbguard.sh u:object_r:rootfs:s0\n"
                 )
@@ -1228,11 +1290,27 @@ def main():
     must("libminuitwrp.so" in {n.split("/")[-1] for n in names} or
          any(n.endswith("libminuitwrp.so") for n in names), "libminuitwrp present")
 
+    # The platform fragment is always extracted first, so byte-identical
+    # regular files in the recovery fragment only cost mb_ramdisk space.
+    plat_files = {e["name"]: e for e in plat_ents
+                  if (e["mode"] & 0o170000) == 0o100000}
+    dups = {e["name"] for e in merged
+            if (e["mode"] & 0o170000) == 0o100000 and e["name"] in plat_files
+            and plat_files[e["name"]]["data"] == e["data"]
+            and plat_files[e["name"]]["mode"] == e["mode"]}
+    merged = [e for e in merged if e["name"] not in dups]
+    print(f"  dropped {len(dups)} files identical to the platform fragment")
+
     blob = b"".join(pack_entry(e) for e in merged)
     rec_lz = lz4_enc(blob)
     print(f"  overlay cpio {len(blob)}  lz4 {len(rec_lz)}")
     budget = PART - (4096 + align(len(plat), 4096) + align(len(stock_dtb), 4096))
     must(len(rec_lz) <= budget, f"lz4 recovery {len(rec_lz)} <= budget {budget}")
+    with open(STOCK_INIT_BOOT, "rb") as f:
+        generic_rd = struct.unpack_from("<I", f.read(16), 12)[0]
+    rd_total = len(plat) + len(rec_lz) + generic_rd
+    must(rd_total <= MB_RAMDISK - MB_RAMDISK_MARGIN,
+         f"vendor+generic ramdisk {rd_total} <= mb_ramdisk {MB_RAMDISK} - {MB_RAMDISK_MARGIN}")
 
     work = "/tmp/cn7c_overlay_lz4"
     os.makedirs(work, exist_ok=True)
