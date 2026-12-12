@@ -58,5 +58,6 @@ GitHub menolak file di atas 100 MB. Dua image ini harus diletakkan manual di `pr
 - USB default `mtp,adb`.
 - `ro.lib_gui.frame_event_history_size=128` untuk menghindari deadlock `BLASTBufferQueue` saat boot animation.
 - `ro.crdroid.maintainer=Vanz`.
+- Kamera stok `com.transsion.camera` dan `ImagingAiEngine` masuk `system_ext`. `TranssionCamera.apk` (133 MB) diletakkan manual di `prebuilt/camera/` dan tidak di-commit.
 
-Perbaikan `libgui` (`BLASTBufferQueue::initialize`) dan prioritas notifikasi USB ada di pohon framework, bukan di repo ini.
+Perbaikan `libgui` (`BLASTBufferQueue::initialize`) dan prioritas notifikasi USB ada di pohon framework, bukan di repo ini. Asset kamera yang APK cari ada di `odm/etc/asset/camera` (image `odm` prebuilt). `libpanorama.so` dan `libwideselfie.so` tetap di partisi `tr_product`, yang tidak ditulis zip ini.

@@ -21,7 +21,9 @@ DEVICE_PACKAGE_OVERLAYS += $(DEVICE_PATH)/overlay
 PRODUCT_PACKAGES += \
     update_engine \
     update_engine_sideload \
-    update_verifier
+    update_verifier \
+    TranssionCamera \
+    ImagingAiEngine
 
 PRODUCT_CHARACTERISTICS := nosdcard
 
