@@ -93,3 +93,15 @@ apksigner sign --key build/make/target/product/security/platform.pk8 \
 ```
 
 `apksigner`/`zipalign` yang cocok ada di `out/host/linux-x86/bin` setelah build (butuh `java` dari `prebuilts/jdk/jdk21/linux-x86/bin` di PATH). Hasilnya v3-only, sama seperti APK sistem bawaan.
+
+## Status bar & cutout
+
+Nilai cutout di `overlay/frameworks/base/core/res/res/values/config.xml` diukur langsung dari panel (punch hole center x=604 y=80 px, diameter 60 px pada panel 1208x2644):
+
+```
+M 0,16.67 A 10,10 0 1,0 0,36.67 A 10,10 0 1,0 0,16.67 Z @dp
+```
+
+Cara ukur ulang kalau perlu: tampilkan pola garis berlabel per 5/20 px di area lubang (lihat `zip-stage/genpattern.ps1` menghasilkan PNG 1208x2644), catat garis y tepi atas/bawah lubang, center=(atas+bawah)/2, radius=(bawah-atas)/2, konversi ke dp dengan density 3.0.
+
+Padding status bar (start 22dp, top 12dp, end 2dp) ada di `overlay/frameworks/base/packages/SystemUI/res/values/dimens.xml` — setara extra padding +18/+12/-2 di atas bawaan crDroid. Extra padding di crDroid Settings boleh dibiarkan nol.

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Padding dasar status bar untuk CN7c, diukur dari punch hole presisi.
+         Setara extra padding start +18 / top +12 / end -2 di atas nilai bawaan
+         (start 4dp, top 0dp, end 4dp). Dengan ini extra padding boleh nol. -->
+    <dimen name="status_bar_padding_start">22dp</dimen>
+    <dimen name="status_bar_padding_top">12dp</dimen>
+    <dimen name="status_bar_padding_end">2dp</dimen>
+</resources>
