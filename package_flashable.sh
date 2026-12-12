@@ -12,7 +12,7 @@ MINOR="$(sed -n 's/^PRODUCT_VERSION_MINOR *= *//p' "$VER_MK")"
 CR_VERSION="$(sed -n 's/^CR_VERSION *:= *//p' "$VER_MK")"
 DEVICE="${LINEAGE_BUILD:-CN7c}"
 DEVICE="${DEVICE%%-*}"
-DEST="${DEST:-$OUT/crDroidAndroid-${MAJOR}.${MINOR}-$(date +%Y%m%d)-${DEVICE}-v${CR_VERSION}.zip}"
+DEST="${DEST:-$OUT/crDroidAndroid-${MAJOR}.${MINOR}-$(date +%Y%m%d)-${DEVICE}-v${CR_VERSION}-flashable.zip}"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
