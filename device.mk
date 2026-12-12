@@ -37,7 +37,8 @@ PRODUCT_PROPERTY_OVERRIDES += \
     persist.logd.size=4M \
     logd.size=4M \
     ro.lib_gui.frame_event_history_size=128 \
-    ro.crdroid.maintainer=Vanz
+    ro.crdroid.maintainer=Vanz \
+    debug.hwui.renderer=skiavk
 
 # MindTheGapps baklava. Product image grows, so the flashable zip must resize product.
 ifeq ($(WITH_GAPPS),true)
