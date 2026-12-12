@@ -20,3 +20,6 @@ PRODUCT_BUILD_PROP_OVERRIDES += \
     BuildFingerprint=TECNO/CN7c-OP-M1/TECNO-CN7c:16/BP2A.250605.031.A3/301600072:user/release-keys \
     DeviceName=TECNO-CN7c \
     DeviceProduct=CN7c-OP-M1
+
+# Paksa build OTA package walau tidak ada recovery image (TARGET_NO_RECOVERY)
+PRODUCT_BUILD_GENERIC_OTA_PACKAGE := true
