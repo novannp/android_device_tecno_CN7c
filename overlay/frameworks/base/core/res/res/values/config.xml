@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Display Brightness (sysfs max_brightness = 5119) -->
+    <integer name="config_screenBrightnessSettingMinimum">8</integer>
+    <integer name="config_screenBrightnessSettingMaximum">5119</integer>
+    <integer name="config_screenBrightnessSettingDefault">1024</integer>
+    <bool name="config_automatic_brightness_available">true</bool>
+    <!-- Punch hole ~28dp. The old 110dp path made the status bar huge and blocked Quick Settings. -->
+    <string translatable="false" name="config_mainBuiltInDisplayCutout">M 0,0 A 14,14 0 1,0 0,28 A 14,14 0 1,0 0,0 Z @dp</string>
+    <integer name="config_defaultPeakRefreshRate">144</integer>
+    <bool name="config_fillMainBuiltInDisplayCutout">true</bool>
+    <bool name="config_dozeAlwaysOnDisplayAvailable">true</bool>
+</resources>
