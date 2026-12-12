@@ -3,7 +3,21 @@
 Device tree crDroid / Android 16 untuk TECNO CN7c, SoC MediaTek MT6878.
 Maintainer: Vanz.
 
-Branch `crdroid-16` adalah pohon ROM ini. Branch `master` adalah pohon recovery lama dan tidak dipakai untuk build ini.
+## Branch
+
+| Branch | Isi |
+| --- | --- |
+| `common` | Hardware yang dipakai ulang: BoardConfig, fstab, overlay layar, prebuilt, `aosp_CN7c.mk`. Tidak ada GApps, maintainer, atau overlay Settings. |
+| `crdroid-16` | Pohon build crDroid. File hardware yang sama, plus `lineage_CN7c.mk`, GApps, maintainer, dan overlay Settings. |
+| `master` | Pohon recovery lama. Bukan untuk build ROM. |
+
+ROM lain dimulai dari `common`:
+
+```bash
+git checkout common -b lineage-23
+```
+
+History `crdroid-16` terpisah dari `common`. Jangan rebase branch ini.
 
 ## Build
 
