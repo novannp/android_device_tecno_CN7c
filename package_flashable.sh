@@ -5,7 +5,14 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 OUT="${OUT:-/home/builder/crdroid/out/target/product/CN7c}"
 AVB="${AVB:-/home/builder/crdroid/out/host/linux-x86/bin/avbtool}"
 STOCK="${STOCK:-/mnt/c/CN7c/firmware/SPFlash_CN7c-16.3.0.160SP03_OP005PF001M1}"
-DEST="${DEST:-/home/builder/crDroid-CN7c-flashable.zip}"
+# Same name bacon uses: vendor/lineage/config/version.mk + LINEAGE_BUILD from lunch.
+VER_MK="${ANDROID_BUILD_TOP:-/home/builder/crdroid}/vendor/lineage/config/version.mk"
+MAJOR="$(sed -n 's/^PRODUCT_VERSION_MAJOR *= *//p' "$VER_MK")"
+MINOR="$(sed -n 's/^PRODUCT_VERSION_MINOR *= *//p' "$VER_MK")"
+CR_VERSION="$(sed -n 's/^CR_VERSION *:= *//p' "$VER_MK")"
+DEVICE="${LINEAGE_BUILD:-CN7c}"
+DEVICE="${DEVICE%%-*}"
+DEST="${DEST:-$OUT/crDroidAndroid-${MAJOR}.${MINOR}-$(date +%Y%m%d)-${DEVICE}-v${CR_VERSION}.zip}"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 

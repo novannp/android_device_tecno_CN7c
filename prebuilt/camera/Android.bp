@@ -1,8 +1,13 @@
 // Stock Transsion camera. APK di atas 100 MB, tidak masuk git.
+// JANGAN presigned: pack-libs.sh menulis ulang zip sehingga signing block v2/v3
+// rusak. Biarkan build system sign ulang dengan platform key.
+// Jangan pernah menyertakan file .idsig (fs-verity v4) di sebelah APK —
+// PackageManager akan memaksa pengukuran fs-verity yang mustahil cocok
+// setelah APK dimodifikasi, dan scan gagal (errno 25).
 android_app_import {
     name: "TranssionCamera",
     apk: "TranssionCamera.apk",
-    presigned: true,
+    certificate: "platform",
     dex_preopt: {
         enabled: false,
     },
@@ -12,7 +17,7 @@ android_app_import {
 android_app_import {
     name: "ImagingAiEngine",
     apk: "ImagingAiEngine.apk",
-    presigned: true,
+    certificate: "platform",
     dex_preopt: {
         enabled: false,
     },
