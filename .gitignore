@@ -1,3 +1,4 @@
 # GitHub rejects files over 100MB. Keep these next to the tree locally.
 prebuilt/images/vendor.img
 prebuilt/images/odm.img
+prebuilt/camera/TranssionCamera.apk
