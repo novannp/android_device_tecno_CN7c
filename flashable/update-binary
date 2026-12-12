@@ -1,0 +1,80 @@
+#!/sbin/sh
+# CN7c crDroid recovery zip (OrangeFox). Writes each image with dd, no payload.
+OUTFD=$2
+ZIPFILE=$3
+# Mapper nodes can exist only on the inactive slot. Writing the booted
+# slot then reports MISSING system/vendor even though the other slot is mapped.
+cur=$(getprop ro.boot.slot_suffix)
+slot="$cur"
+if [ -z "$slot" ] || [ ! -b "/dev/block/mapper/system${slot}" ]; then
+  if [ -b /dev/block/mapper/system_b ]; then
+    slot="_b"
+  elif [ -b /dev/block/mapper/system_a ]; then
+    slot="_a"
+  else
+    slot="${cur:-_b}"
+  fi
+fi
+
+ui() {
+  echo "ui_print $1" > /proc/self/fd/$OUTFD
+  echo "ui_print" > /proc/self/fd/$OUTFD
+}
+
+ui "CN7c crDroid (clean flashable) slot=$slot"
+
+for m in /system_root /system /system_ext /product /vendor /odm /vendor_dlkm /odm_dlkm /system_dlkm; do
+  umount "$m" 2>/dev/null
+done
+
+fail=0
+flash() {
+  name=$1
+  file=$2
+  logical=$3
+  dev=""
+  if [ "$logical" = 1 ] && [ -b "/dev/block/mapper/${name}${slot}" ]; then
+    dev="/dev/block/mapper/${name}${slot}"
+  fi
+  if [ -z "$dev" ] && [ -b "/dev/block/by-name/${name}${slot}" ]; then
+    dev="/dev/block/by-name/${name}${slot}"
+  fi
+  if [ -z "$dev" ] && [ -b "/dev/block/by-name/${name}" ]; then
+    dev="/dev/block/by-name/${name}"
+  fi
+  if [ -z "$dev" ]; then
+    ui "MISSING $name"
+    fail=1
+    return
+  fi
+  ui "$name -> $dev"
+  unzip -p "$ZIPFILE" "$file" | dd of="$dev" bs=1048576 conv=fsync 2>/dev/null
+  rc=$?
+  [ $rc -eq 0 ] || { ui "$name dd failed rc=$rc"; fail=1; }
+}
+
+flash system system.img 1
+flash system_ext system_ext.img 1
+flash product product.img 1
+flash vendor vendor.img 1
+flash odm odm.img 1
+flash vendor_dlkm vendor_dlkm.img 1
+flash odm_dlkm odm_dlkm.img 1
+flash system_dlkm system_dlkm.img 1
+flash boot boot.img 0
+flash init_boot init_boot.img 0
+flash vbmeta vbmeta.img 0
+flash vbmeta_system vbmeta_system.img 0
+flash vbmeta_vendor vbmeta_vendor.img 0
+sync
+if [ "$fail" -eq 0 ] && [ -n "$cur" ] && [ "$slot" != "$cur" ]; then
+  idx=0
+  [ "$slot" = "_b" ] && idx=1
+  if command -v bootctl >/dev/null 2>&1; then
+    bootctl set-active-boot-slot "$idx" && ui "active slot $slot" || ui "bootctl failed, slot still $cur"
+  else
+    ui "no bootctl, set active slot $slot before reboot"
+  fi
+fi
+ui "finished fail=$fail"
+exit $fail
