@@ -2,7 +2,7 @@
 android_app_import {
     name: "TranssionCamera",
     apk: "TranssionCamera.apk",
-    certificate: "presigned",
+    presigned: true,
     dex_preopt: {
         enabled: false,
     },
@@ -12,7 +12,7 @@ android_app_import {
 android_app_import {
     name: "ImagingAiEngine",
     apk: "ImagingAiEngine.apk",
-    certificate: "presigned",
+    presigned: true,
     dex_preopt: {
         enabled: false,
     },
