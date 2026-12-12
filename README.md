@@ -26,7 +26,7 @@ GitHub menolak file di atas 100 MB. Taruh manual di `prebuilt/images/`:
 
 - `vendor.img`
 - `odm.img`
-- `prebuilt/camera/TranssionCamera.apk` (133 MB, kamera stok)
+- `prebuilt/camera/TranssionCamera.apk` (kamera stok, di atas 100 MB)
 
 ## Perangkat
 
@@ -35,4 +35,4 @@ GitHub menolak file di atas 100 MB. Taruh manual di `prebuilt/images/`:
 - USB default `mtp,adb`.
 - `ro.lib_gui.frame_event_history_size=128` menghindari deadlock `BLASTBufferQueue` di libgui Android 16.
 - Zip dari `package_flashable.sh` tidak menulis `vendor_boot`.
-- Kamera stok `com.transsion.camera` plus `ImagingAiEngine` masuk `system_ext`. Asset yang APK pakai ada di `odm/etc/asset/camera`. `libpanorama.so` dan `libwideselfie.so` tetap di `tr_product`, partisi yang zip tidak tulis.
+- Kamera stok `com.transsion.camera` plus `ImagingAiEngine` masuk `system_ext`. Asset yang APK pakai ada di `odm/etc/asset/camera`. `libpanorama.so` dan `libwideselfie.so` ada di `prebuilt/camera/lib/arm64-v8a/` dan disisipkan ke APK lewat `prebuilt/camera/pack-libs.sh`.
