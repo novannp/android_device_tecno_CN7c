@@ -14,4 +14,7 @@
     <string name="config_udfpsGhbmOnValue" translatable="false">1</string>
     <string name="config_udfpsGhbmOffValue" translatable="false">0</string>
 
+    <!-- HAL Transsion memakai pesan vendor acquired untuk minta layar dinyalakan,
+         bukan untuk menandai capture selesai. -->
+    <bool name="config_udfpsKeepDisplayModeOnVendorAcquired">true</bool>
 </resources>
