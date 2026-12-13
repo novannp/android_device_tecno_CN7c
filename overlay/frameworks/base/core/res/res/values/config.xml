@@ -15,4 +15,13 @@
     <bool name="config_fillMainBuiltInDisplayCutout">true</bool>
     <bool name="config_dozeAlwaysOnDisplayAvailable">true</bool>
 
+    <!-- UDFPS (Jiiov JV0307). The AIDL HAL reports an empty sensor location, so the
+         framework falls back to these. Values come from the stock vendor config
+         (/odm/etc/vconfig/tran_fp/tran_fp_project_info.json) and line up with the circle
+         the panel lights up itself once GHBM is enabled. -->
+    <integer-array name="config_udfps_sensor_props" translatable="false">
+        <item>604</item>
+        <item>2398</item>
+        <item>110</item>
+    </integer-array>
 </resources>
