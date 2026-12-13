@@ -6,4 +6,12 @@
     <dimen name="status_bar_padding_start">22dp</dimen>
     <dimen name="status_bar_padding_top">12dp</dimen>
     <dimen name="status_bar_padding_end">2dp</dimen>
+
+    <!-- Sensor optik Jiiov baru bisa membaca sidik jari kalau panel dinaikkan ke high
+         brightness; HAL di sini tidak pernah menyalakannya sendiri, jadi SystemUI yang
+         menulis node ini selama UDFPS aktif. -->
+    <string name="config_udfpsGhbmPath" translatable="false">/sys/kernel/tran_display/lcm_hbm_state</string>
+    <string name="config_udfpsGhbmOnValue" translatable="false">1</string>
+    <string name="config_udfpsGhbmOffValue" translatable="false">0</string>
+
 </resources>
