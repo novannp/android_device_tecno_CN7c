@@ -40,6 +40,13 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.crdroid.maintainer=Vanz \
     debug.hwui.renderer=skiavk
 
+# The TEE has no factory keybox (/mnt/vendor/persist/keybox is empty), so key
+# attestation has to come from remote provisioning. Without these keystore2
+# reports ATTESTATION_KEYS_NOT_PROVISIONED and "RKP is disabled, no default URL".
+PRODUCT_PRODUCT_PROPERTIES += \
+    remote_provisioning.enable_rkpd=true \
+    remote_provisioning.hostname=remoteprovisioning.googleapis.com
+
 # MindTheGapps baklava. Product image grows, so the flashable zip must resize product.
 ifeq ($(WITH_GAPPS),true)
 $(call inherit-product, vendor/gapps/arm64/arm64-vendor.mk)
