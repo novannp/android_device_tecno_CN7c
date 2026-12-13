@@ -5,9 +5,14 @@
     <integer name="config_screenBrightnessSettingMaximum">5119</integer>
     <integer name="config_screenBrightnessSettingDefault">1024</integer>
     <bool name="config_automatic_brightness_available">true</bool>
-    <!-- Punch hole ~28dp. The old 110dp path made the status bar huge and blocked Quick Settings. -->
-    <string translatable="false" name="config_mainBuiltInDisplayCutout">M 0,16.67 A 10,10 0 1,0 0,36.67 A 10,10 0 1,0 0,16.67 Z @dp</string>
+    <!-- Punch hole ~28dp. The old 110dp path made the status bar huge and blocked Quick Settings.
+         The status bar ends at this path's lower edge, so the shape is stretched ~9dp past the
+         hole itself; a plain circle left the bar ending exactly on the hole. -->
+    <string translatable="false" name="config_mainBuiltInDisplayCutout">M 0,16.67 A 10,14.665 0 1,0 0,46 A 10,14.665 0 1,0 0,16.67 Z @dp</string>
+    <dimen name="status_bar_height_portrait">46dp</dimen>
+    <dimen name="status_bar_height_landscape">46dp</dimen>
     <integer name="config_defaultPeakRefreshRate">144</integer>
     <bool name="config_fillMainBuiltInDisplayCutout">true</bool>
     <bool name="config_dozeAlwaysOnDisplayAvailable">true</bool>
+
 </resources>
