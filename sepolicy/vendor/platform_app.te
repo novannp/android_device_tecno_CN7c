@@ -1,0 +1,4 @@
+# The Jiiov optical fingerprint sensor only reads ridges while the panel is in
+# high brightness mode, and the vendor HAL never raises it on its own here, so
+# SystemUI drives the panel's sysfs switch for the duration of a scan.
+allow platform_app sysfs_lcm_hbm_file:file { open write append };
